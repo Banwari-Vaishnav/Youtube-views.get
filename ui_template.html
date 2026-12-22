@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Short Viewer & Engagement Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0a0e17;
+            --bg-card: #131926;
+            --bg-card-header: #1b2436;
+            --bg-input: #0b0f19;
+            --border-color: #26334d;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-red: #ff0000;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            background-color: var(--bg-card-header);
+            border-bottom: 1px solid var(--border-color);
+            color: #ffffff !important;
+            font-weight: 700;
+            padding: 16px 20px;
+            font-size: 1.05rem;
+        }
+
+        .form-label {
+            color: #ffffff !important;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--bg-input) !important;
+            border: 1.5px solid var(--border-color) !important;
+            color: #ffffff !important;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.95rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent-red) !important;
+            box-shadow: 0 0 0 0.25rem rgba(255, 0, 0, 0.25) !important;
+            background-color: #0d1322 !important;
+        }
+
+        .input-group-text {
+            background-color: var(--bg-card-header) !important;
+            border: 1.5px solid var(--border-color) !important;
+            color: #cbd5e1 !important;
+        }
+
+        ::placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
+        }
+
+        .helper-text {
+            color: var(--text-secondary) !important;
+            font-size: 0.85rem;
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* Channel List */
+        #channelsContainer::-webkit-scrollbar {
+            width: 6px;
+        }
+        #channelsContainer::-webkit-scrollbar-track {
+            background: #0b0f19;
+            border-radius: 4px;
+        }
+        #channelsContainer::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        #channelsContainer::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        .channel-pill {
+            background-color: #0e1422;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        .channel-pill:hover {
+            border-color: #475569;
+            background-color: #141c2e;
+        }
+
+        .channel-checkbox {
+            width: 1.35em;
+            height: 1.35em;
+            margin-right: 14px;
+            cursor: pointer;
+            accent-color: var(--accent-red);
+        }
+
+        .channel-name {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 1rem;
+        }
+
+        .channel-handle {
+            color: #38bdf8;
+            font-size: 0.88rem;
+            margin-left: 8px;
+        }
+
+        .profile-tag {
+            background-color: #1e293b;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn-yt {
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: #ffffff !important;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.35);
+            transition: all 0.2s;
+        }
+
+        .btn-yt:hover {
+            background: linear-gradient(135deg, #e60000, #b30000);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.45);
+        }
+
+        .btn-outline-custom {
+            border: 1px solid var(--border-color);
+            background-color: #1a2336;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            padding: 6px 14px;
+        }
+        .btn-outline-custom:hover {
+            background-color: #2d3b55;
+            color: #ffffff;
+        }
+
+        .table {
+            color: #e2e8f0;
+            --bs-table-bg: transparent;
+        }
+        .table-dark {
+            --bs-table-bg: var(--bg-card);
+        }
+        .table thead th {
+            background-color: var(--bg-card-header);
+            color: #cbd5e1;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 700;
+            padding: 14px 16px;
+        }
+        .table tbody td {
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+        }
+
+        .badge-completed { background-color: #10b981; color: #ffffff; }
+        .badge-pending { background-color: #3b82f6; color: #ffffff; }
+        .badge-watching { background-color: #f59e0b; color: #000000; font-weight: 800; animation: pulse 1.5s infinite; }
+        .badge-failed { background-color: #ef4444; color: #ffffff; }
+        .badge-cancelled { background-color: #64748b; color: #ffffff; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .status-dot.active { background-color: #10b981; box-shadow: 0 0 10px #10b981; }
+        .status-dot.idle { background-color: #64748b; }
+    </style>
+</head>
+<body class="p-3 p-md-4">
+    <div class="container-fluid max-w-7xl">
+        <!-- Top App Bar -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom" style="border-color: var(--border-color) !important;">
+            <div>
+                <h3 class="fw-bold mb-1 text-white">
+                    <i class="fa-brands fa-youtube text-danger me-2"></i>YouTube Short Viewer & Engagement Hub
+                </h3>
+                <p class="text-secondary mb-0" style="color: #94a3b8 !important;">Configurable parallel watchers per cycle with automated mobile IP rotation.</p>
+            </div>
+            <div class="d-flex align-items-center gap-3 mt-3 mt-md-0">
+                <div class="d-flex align-items-center bg-dark p-2 px-3 rounded-pill" style="border: 1px solid var(--border-color);">
+                    <i class="fa-solid fa-signal text-info me-2"></i>
+                    <span id="currentIpText" class="small fw-semibold text-white">IP: Checking...</span>
+                </div>
+                <div class="d-flex align-items-center bg-dark p-2 px-3 rounded-pill" style="border: 1px solid var(--border-color);">
+                    <span id="workerDot" class="status-dot idle"></span>
+                    <span id="workerText" class="small fw-semibold" style="color: #94a3b8;">Worker: Idle</span>
+                </div>
+                <button id="toggleWorkerBtn" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-bold" onclick="toggleWorker()">
+                    <i class="fa-solid fa-power-off me-1"></i> Start Worker
+                </button>
+                <button id="stopAllBtn" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="stopAllTasks()">
+                    <i class="fa-solid fa-hand me-1"></i> Stop All Tasks
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: Settings & Video -->
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fa-solid fa-sliders text-danger me-2"></i>1. Campaign & Rotation Setup</span>
+                        <span class="badge bg-danger text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>ADB IP Rotator Active</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Multi-Link Input -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">YouTube Links (1 per line, paste N links) <span class="text-danger">*</span></label>
+                                <span id="parsedLinksBadge" class="badge bg-secondary">0 Links</span>
+                            </div>
+                            <textarea id="multiLinksInput" rows="4" class="form-control" placeholder="https://www.youtube.com/shorts/...&#10;https://www.youtube.com/shorts/...&#10;https://youtu.be/..." oninput="syncLinksFromTextarea()"></textarea>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="helper-text mt-0">Paste any number of Shorts/video links. Assign bots per link on the right to run in parallel.</span>
+                                <button type="button" class="btn btn-outline-custom btn-sm ms-2 text-nowrap" onclick="clearAllLinks()">
+                                    <i class="fa-solid fa-eraser me-1"></i>Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Watch Duration & Campaign Rounds -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-7">
+                                <label class="form-label">Watch Duration Range (Seconds)</label>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="input-group">
+                                            <span class="input-group-text">Min</span>
+                                            <input type="number" id="minSeconds" class="form-control" value="20" min="5" max="300">
+                                            <span class="input-group-text">sec</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="input-group">
+                                            <span class="input-group-text">Max</span>
+                                            <input type="number" id="maxSeconds" class="form-control" value="45" min="5" max="300">
+                                            <span class="input-group-text">sec</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="helper-text">Randomized duration per watch session.</span>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">Repeat Rounds per Channel</label>
+                                <div class="input-group">
+                                    <input type="number" id="repeatRoundsInput" class="form-control" value="1" min="1" max="100" oninput="updatePlanSummary()">
+                                    <span class="input-group-text">round(s)</span>
+                                </div>
+                                <span class="helper-text">e.g. 10 channels × 10 rounds = 100 views.</span>
+                            </div>
+                        </div>
+
+                        <!-- Parallel Watchers & IP Rotation Config -->
+                        <div class="p-3 mb-3 rounded" style="background-color: #0b0f19; border: 1.5px solid var(--border-color);">
+                            <div class="row g-3">
+                                <!-- Concurrency -->
+                                <div class="col-md-6">
+                                    <label class="form-label text-white">Parallel Watchers per Cycle</label>
+                                    <select id="concurrencySelect" class="form-select">
+                                        <option value="1">1 Channel (Sequential / 1-by-1)</option>
+                                        <option value="2">2 Channels in Parallel</option>
+                                        <option value="3">3 Channels in Parallel</option>
+                                        <option value="4">4 Channels in Parallel</option>
+                                        <option value="5">5 Channels in Parallel</option>
+                                        <option value="6">6 Channels in Parallel</option>
+                                        <option value="7">7 Channels in Parallel</option>
+                                        <option value="8">8 Channels in Parallel</option>
+                                        <option value="9">9 Channels in Parallel</option>
+                                        <option value="10" selected>10 Channels in Parallel (Maximum Speed)</option>
+                                    </select>
+                                    <small class="text-secondary d-block mt-1">Parallel channels run across distinct accounts (zero profile locks).</small>
+                                </div>
+
+                                <!-- Rotation Interval -->
+                                <div class="col-md-6">
+                                    <label class="form-label text-white">Rotate IP after every X Cycles</label>
+                                    <div class="input-group">
+                                        <input type="number" id="rotateCyclesInput" class="form-control" value="1" min="1" max="50">
+                                        <span class="input-group-text">cycle(s)</span>
+                                    </div>
+                                    <small class="text-secondary d-block mt-1">1 = fresh mobile IP every cycle. 2 = rotate every 2 cycles.</small>
+                                </div>
+                            </div>
+
+                            <!-- Hit / Wave Pacing Controls -->
+                            <div class="row g-3 mt-2 pt-2 border-top border-secondary">
+                                <div class="col-md-6">
+                                    <label class="form-label text-white">
+                                        <i class="fa-solid fa-layer-group text-warning me-1"></i>Views per Hit (Wave Size)
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" id="hitSizeInput" class="form-control" value="0" min="0" max="5000" oninput="updateHitHelper()">
+                                        <span class="input-group-text">views</span>
+                                    </div>
+                                    <small id="hitSizeHelper" class="text-secondary d-block mt-1">0 = continuous (no pause). e.g. 100 = pause after every 100 views.</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-white">
+                                        <i class="fa-solid fa-hourglass-half text-warning me-1"></i>Duration Between Hits
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" id="hitCooldownInput" class="form-control" value="10" min="0" max="1440">
+                                        <select id="hitCooldownUnit" class="form-select" style="max-width: 110px;">
+                                            <option value="60" selected>min</option>
+                                            <option value="1">sec</option>
+                                        </select>
+                                    </div>
+                                    <small class="text-secondary d-block mt-1">Wait time after each hit before starting the next hit.</small>
+                                </div>
+                            </div>
+
+                            <!-- Checkbox Toggles & Like Percentage -->
+                            <div class="row g-2 mt-2 pt-2 border-top border-secondary">
+                                <div class="col-md-6">
+                                    <div class="form-check mt-1">
+                                        <input class="form-check-input" type="checkbox" id="rotateIpCheck" checked>
+                                        <label class="form-check-label text-white fw-semibold cursor-pointer" for="rotateIpCheck">
+                                            <i class="fa-solid fa-rotate text-info me-1"></i>Enable Mobile IP Rotation
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mt-1">
+                                        <input class="form-check-input" type="checkbox" id="likeVideoCheck" checked onchange="toggleLikeOptions()">
+                                        <label class="form-check-label text-white fw-semibold cursor-pointer" for="likeVideoCheck">
+                                            <i class="fa-solid fa-thumbs-up text-primary me-1"></i>Automatically Like Video
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Like Ratio / Probability Slider -->
+                            <div id="likeOptionsContainer" class="mt-3 pt-3 border-top border-secondary">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label text-white mb-0 fw-semibold">
+                                        <i class="fa-solid fa-thumbs-up text-primary me-1"></i>Like Percentage (%)
+                                    </label>
+                                    <span id="likePctDisplay" class="badge bg-primary fs-6 px-3 py-1">70%</span>
+                                </div>
+                                <input type="range" class="form-range" id="likePctRange" min="0" max="100" step="5" value="70" oninput="onLikePctChange(this.value)">
+                                <div class="d-flex justify-content-between text-secondary" style="font-size:0.75rem;">
+                                    <span>0% (Watch Only)</span>
+                                    <span>50%</span>
+                                    <span>100% (Every View Likes)</span>
+                                </div>
+                                <small class="text-secondary d-block mt-2">
+                                    Determines what percentage of viewer channels will like the video. Channels that already liked the video will preserve their like.
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button id="submitBtn" class="btn btn-yt w-100 text-uppercase" onclick="submitWatchCampaign()">
+                            <i class="fa-solid fa-paper-plane me-2"></i> Launch Watch Campaign
+                        </button>
+                        <div id="statusAlert" class="mt-3" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Per-Link Bot Assignment -->
+            <div class="col-lg-5">
+                <div class="card d-flex flex-column">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <span><i class="fa-solid fa-users-gear text-info me-2"></i>2. Assign Bots per Link</span>
+                            <span id="selectedCountBadge" class="badge bg-info ms-2">0 Bots</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-outline-custom" title="Split bots evenly across all links for max parallel speed" onclick="distributeBotsEvenly()">
+                                <i class="fa-solid fa-shuffle me-1"></i>Distribute
+                            </button>
+                            <button type="button" class="btn btn-outline-custom" onclick="assignAllBotsToAllLinks(true)">All</button>
+                            <button type="button" class="btn btn-outline-custom" onclick="assignAllBotsToAllLinks(false)">Clear</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-3" style="max-height: 615px; overflow-y: auto;" id="channelsContainer">
+                        <div class="text-center py-5" style="color: #94a3b8;">
+                            <i class="fa-solid fa-link fa-2x mb-2 d-block opacity-50"></i>
+                            Paste one or more YouTube links on the left to assign bots per link.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom: Live Watch Queue & Results -->
+        <div class="card mt-4">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Live Watching Progress & Cycles</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-light active" id="filterAll" onclick="setQueueFilter('all')">All (<span id="allCount">0</span>)</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" id="filterCompleted" onclick="setQueueFilter('completed')"><i class="fa-solid fa-check me-1"></i>Completed (<span id="completedCount">0</span>)</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning" id="filterWatching" onclick="setQueueFilter('watching')"><i class="fa-solid fa-eye me-1"></i>Watching (<span id="watchingCount">0</span>)</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="filterPending" onclick="setQueueFilter('pending')">Pending (<span id="pendingCount">0</span>)</button>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary py-1 px-3" onclick="clearQueueHistory()">
+                        <i class="fa-solid fa-trash me-1"></i> Clear
+                    </button>
+                    <span class="badge bg-secondary px-3 py-2 fw-bold" id="queueCountBadge">0 Tasks</span>
+                </div>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-dark table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Task #</th>
+                            <th>Viewer Channel</th>
+                            <th>Gmail Account</th>
+                            <th>Short URL</th>
+                            <th>Target Time</th>
+                            <th>Watched</th>
+                            <th>Target Action</th>
+                            <th>Status</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queueTableBody">
+                        <tr><td colspan="9" class="text-center py-4" style="color: #94a3b8;">No watching tasks queued yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dashboardData = {};
+        let lastChannelsKey = '';
+        let lastQueueKey = '';
+
+        async function fetchDashboard() {
+            try {
+                const res = await fetch('/api/data');
+                dashboardData = await res.json();
+                const chKey = JSON.stringify(dashboardData.channels || []);
+                if (chKey !== lastChannelsKey) {
+                    lastChannelsKey = chKey;
+                    renderChannels(dashboardData.channels);
+                }
+                const qKey = JSON.stringify(dashboardData.queue || []) + currentQueueFilter;
+                if (qKey !== lastQueueKey) {
+                    lastQueueKey = qKey;
+                    renderQueue(dashboardData.queue, dashboardData.summary);
+                }
+                renderWorkerStatus(dashboardData);
+                if (dashboardData.current_ip) {
+                    document.getElementById('currentIpText').textContent = "IP: " + dashboardData.current_ip;
+                }
+            } catch (err) {
+                console.error("Fetch error:", err);
+            }
+        }
+
+        function formatDurationSec(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return m > 0 ? `${m}m ${s.toString().padStart(2, '0')}s` : `${s}s`;
+        }
+
+        function renderWorkerStatus(data) {
+            const isRunning = data.worker_running;
+            const concurrency = data.concurrency;
+            const dot = document.getElementById('workerDot');
+            const txt = document.getElementById('workerText');
+            const btn = document.getElementById('toggleWorkerBtn');
+            if (isRunning) {
+                if (data.hit_cooldown_remaining > 0) {
+                    dot.className = "status-dot active";
+                    txt.textContent = `Hit Cooldown: Next hit in ${formatDurationSec(data.hit_cooldown_remaining)}`;
+                    txt.style.color = "#f59e0b";
+                } else if (data.hit_size > 0) {
+                    dot.className = "status-dot active";
+                    txt.textContent = `Worker: ${concurrency}x parallel • Hit ${data.views_in_current_hit || 0}/${data.hit_size}`;
+                    txt.style.color = "#10b981";
+                } else {
+                    dot.className = "status-dot active";
+                    txt.textContent = `Worker: Active (${concurrency}x parallel)`;
+                    txt.style.color = "#10b981";
+                }
+                btn.className = "btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold";
+                btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Pause Worker';
+            } else {
+                dot.className = "status-dot idle";
+                txt.textContent = "Worker: Idle";
+                txt.style.color = "#94a3b8";
+                btn.className = "btn btn-sm btn-outline-success rounded-pill px-3 fw-bold";
+                btn.innerHTML = '<i class="fa-solid fa-play me-1"></i> Start Worker';
+            }
+        }
+
+        async function toggleWorker() {
+            await fetch('/api/worker/toggle', { method: 'POST' });
+            fetchDashboard();
+        }
+
+        async function stopAllTasks() {
+            if (!confirm("Are you sure you want to stop all currently running tasks immediately and cancel the queue?")) return;
+            const res = await fetch('/api/worker/stop-all', { method: 'POST' });
+            const data = await res.json();
+            showAlert(data.message, 'warning');
+            fetchDashboard();
+        }
+
+        async function clearQueueHistory() {
+            const res = await fetch('/api/queue/clear', { method: 'POST' });
+            fetchDashboard();
+        }
+
+        let availableChannels = [];
+        let linkAssignments = []; // [{ url: string, channels: Set<string> }]
+        let manualBotEdits = false;
+
+        function extractVideoLabel(url) {
+            const m = url.match(/(?:v=|shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            return m ? m[1] : url;
+        }
+
+        function parseRawLinks(rawText) {
+            const tokens = rawText.split(/[\r\n,\s]+/).map(s => s.trim()).filter(Boolean);
+            const seen = new Set();
+            const result = [];
+            tokens.forEach(t => {
+                if (!seen.has(t)) {
+                    seen.add(t);
+                    result.push(t);
+                }
+            });
+            return result;
+        }
+
+        function syncLinksFromTextarea() {
+            const raw = document.getElementById('multiLinksInput').value;
+            const urls = parseRawLinks(raw);
+            const existingMap = new Map(linkAssignments.map(item => [item.url, item.channels]));
+
+            linkAssignments = urls.map(u => ({
+                url: u,
+                channels: existingMap.has(u) ? existingMap.get(u) : new Set()
+            }));
+
+            if (!manualBotEdits && linkAssignments.length > 0 && availableChannels.length > 0) {
+                distributeBotsEvenly(false);
+                return;
+            }
+            renderLinkAssignments();
+        }
+
+        function clearAllLinks() {
+            document.getElementById('multiLinksInput').value = '';
+            linkAssignments = [];
+            manualBotEdits = false;
+            renderLinkAssignments();
+        }
+
+        function removeLinkAt(idx) {
+            linkAssignments.splice(idx, 1);
+            document.getElementById('multiLinksInput').value = linkAssignments.map(l => l.url).join('\n');
+            renderLinkAssignments();
+        }
+
+        function distributeBotsEvenly(markManual = false) {
+            if (linkAssignments.length === 0 || availableChannels.length === 0) {
+                renderLinkAssignments();
+                return;
+            }
+            manualBotEdits = markManual;
+            linkAssignments.forEach(l => l.channels = new Set());
+            const nLinks = linkAssignments.length;
+            const nBots = availableChannels.length;
+
+            if (nLinks <= nBots) {
+                // Spread all bots evenly across links (each bot gets 1 link so all run in parallel)
+                availableChannels.forEach((ch, idx) => {
+                    linkAssignments[idx % nLinks].channels.add(ch.id);
+                });
+            } else {
+                // More links than bots: assign 1 bot round-robin per link
+                linkAssignments.forEach((l, idx) => {
+                    l.channels.add(availableChannels[idx % nBots].id);
+                });
+            }
+            renderLinkAssignments();
+        }
+
+        function assignAllBotsToAllLinks(select) {
+            manualBotEdits = true;
+            linkAssignments.forEach(l => {
+                l.channels = select ? new Set(availableChannels.map(c => c.id)) : new Set();
+            });
+            renderLinkAssignments();
+        }
+
+        function setLinkBots(linkIdx, select) {
+            if (!linkAssignments[linkIdx]) return;
+            manualBotEdits = true;
+            linkAssignments[linkIdx].channels = select ? new Set(availableChannels.map(c => c.id)) : new Set();
+            renderLinkAssignments();
+        }
+
+        function toggleLinkBot(linkIdx, channelId, checked) {
+            if (!linkAssignments[linkIdx]) return;
+            manualBotEdits = true;
+            if (checked) {
+                linkAssignments[linkIdx].channels.add(channelId);
+            } else {
+                linkAssignments[linkIdx].channels.delete(channelId);
+            }
+            updateSelectedCount();
+            const badge = document.getElementById(`linkBotCount_${linkIdx}`);
+            if (badge) {
+                const cnt = linkAssignments[linkIdx].channels.size;
+                badge.textContent = `${cnt} Bot${cnt === 1 ? '' : 's'}`;
+                badge.className = cnt > 0 ? 'badge bg-primary' : 'badge bg-danger';
+            }
+        }
+
+        function renderChannels(channels) {
+            availableChannels = channels || [];
+            if (!manualBotEdits && linkAssignments.length > 0 && availableChannels.length > 0) {
+                distributeBotsEvenly(false);
+            } else {
+                renderLinkAssignments();
+            }
+        }
+
+        function renderLinkAssignments() {
+            const container = document.getElementById('channelsContainer');
+            const parsedBadge = document.getElementById('parsedLinksBadge');
+            if (parsedBadge) {
+                parsedBadge.textContent = `${linkAssignments.length} Link${linkAssignments.length === 1 ? '' : 's'}`;
+                parsedBadge.className = linkAssignments.length > 0 ? 'badge bg-info' : 'badge bg-secondary';
+            }
+
+            if (linkAssignments.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5" style="color: #94a3b8;">
+                        <i class="fa-solid fa-link fa-2x mb-2 d-block opacity-50"></i>
+                        Paste one or more YouTube links on the left to assign bots per link.
+                        ${availableChannels.length > 0 ? `<div class="mt-2 small text-info">${availableChannels.length} bots ready for parallel execution.</div>` : ''}
+                    </div>`;
+                updateSelectedCount();
+                return;
+            }
+
+            if (availableChannels.length === 0) {
+                container.innerHTML = '<div class="text-center py-4 text-muted">No bots found. Run channel creation or sync.</div>';
+                updateSelectedCount();
+                return;
+            }
+
+            let html = '';
+            linkAssignments.forEach((item, idx) => {
+                const botCount = item.channels.size;
+                const vidLabel = extractVideoLabel(item.url);
+                let botsHtml = '';
+                availableChannels.forEach(ch => {
+                    const isChecked = item.channels.has(ch.id);
+                    botsHtml += `
+                    <div class="col-6">
+                        <label class="d-flex align-items-center p-2 rounded cursor-pointer" style="background-color: #0b0f19; border: 1px solid ${isChecked ? '#3b82f6' : 'var(--border-color)'}; font-size: 0.82rem;">
+                            <input type="checkbox" class="form-check-input me-2 mt-0" ${isChecked ? 'checked' : ''} onchange="toggleLinkBot(${idx}, '${ch.id}', this.checked)">
+                            <span class="text-truncate text-white fw-semibold" title="${ch.name} (${ch.profile_id})">${ch.name}</span>
+                        </label>
+                    </div>`;
+                });
+
+                html += `
+                <div class="mb-3 p-3 rounded" style="background-color: #0e1422; border: 1px solid var(--border-color);">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="border-color: var(--border-color) !important;">
+                        <div class="text-truncate me-2" style="max-width: 60%;">
+                            <span class="badge bg-dark border me-1" style="border-color: #334155 !important;">#${idx + 1}</span>
+                            <a href="${item.url}" target="_blank" class="text-info fw-bold text-decoration-none" title="${item.url}">${vidLabel}</a>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <span id="linkBotCount_${idx}" class="badge ${botCount > 0 ? 'bg-primary' : 'bg-danger'}">${botCount} Bot${botCount === 1 ? '' : 's'}</span>
+                            <button type="button" class="btn btn-outline-custom py-0 px-2" style="font-size:0.72rem;" onclick="setLinkBots(${idx}, true)">All</button>
+                            <button type="button" class="btn btn-outline-custom py-0 px-2" style="font-size:0.72rem;" onclick="setLinkBots(${idx}, false)">None</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:0.72rem;" onclick="removeLinkAt(${idx})" title="Remove Link">&times;</button>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        ${botsHtml}
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            updateSelectedCount();
+        }
+
+        function onLikePctChange(val) {
+            document.getElementById('likePctDisplay').textContent = val + '%';
+        }
+
+        function toggleLikeOptions() {
+            const isChecked = document.getElementById('likeVideoCheck').checked;
+            document.getElementById('likeOptionsContainer').style.display = isChecked ? 'block' : 'none';
+        }
+
+        function updateSelectedCount() {
+            const totalAssignments = linkAssignments.reduce((sum, l) => sum + l.channels.size, 0);
+            const badge = document.getElementById('selectedCountBadge');
+            if (badge) {
+                badge.textContent = `${linkAssignments.length} Links • ${totalAssignments} Bots`;
+                badge.className = totalAssignments > 0 ? "badge bg-info ms-2" : "badge bg-secondary ms-2";
+            }
+            updatePlanSummary();
+        }
+
+        function updateHitHelper() {
+            const helper = document.getElementById('hitSizeHelper');
+            if (!helper) return;
+            const hitSize = parseInt(document.getElementById('hitSizeInput')?.value) || 0;
+            if (hitSize <= 0) {
+                helper.textContent = '0 = continuous (no pause). e.g. 100 = pause after every 100 views.';
+                return;
+            }
+            const nLinks = linkAssignments.length;
+            if (nLinks > 0) {
+                const perLink = (hitSize / nLinks).toFixed(1).replace(/\.0$/, '');
+                helper.textContent = `Hit of ${hitSize} views (~${perLink} views per link across ${nLinks} links), then wait.`;
+            } else {
+                helper.textContent = `Will pause after every ${hitSize} views before starting next hit.`;
+            }
+        }
+
+        function updatePlanSummary() {
+            updateHitHelper();
+            const btn = document.getElementById('submitBtn');
+            if (!btn || btn.disabled) return;
+            const rounds = parseInt(document.getElementById('repeatRoundsInput')?.value) || 1;
+            const totalAssignments = linkAssignments.reduce((sum, l) => sum + l.channels.size, 0);
+            const totalViews = totalAssignments * rounds;
+            if (totalViews > 0) {
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane me-2"></i> Launch Watch Campaign (${linkAssignments.length} Links • ${totalViews} Views)`;
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane me-2"></i> Launch Watch Campaign`;
+            }
+        }
+
+        let currentQueueFilter = 'all';
+
+        function setQueueFilter(filter) {
+            currentQueueFilter = filter;
+            ['all', 'completed', 'watching', 'pending'].forEach(f => {
+                const btn = document.getElementById('filter' + f.charAt(0).toUpperCase() + f.slice(1));
+                if (btn) {
+                    if (f === filter) btn.classList.add('active');
+                    else btn.classList.remove('active');
+                }
+            });
+            renderQueue(dashboardData.queue || [], dashboardData.summary || {});
+        }
+
+        function renderQueue(queue, summary) {
+            const tbody = document.getElementById('queueTableBody');
+            const badge = document.getElementById('queueCountBadge');
+            
+            const totalCount = queue ? queue.length : 0;
+            const completedCount = summary && summary.completed !== undefined ? summary.completed : (queue ? queue.filter(j => j.status === 'completed').length : 0);
+            const watchingCount = summary && summary.watching !== undefined ? summary.watching : (queue ? queue.filter(j => j.status === 'watching').length : 0);
+            const pendingCount = summary && summary.pending !== undefined ? summary.pending : (queue ? queue.filter(j => j.status === 'pending').length : 0);
+
+            if (document.getElementById('allCount')) document.getElementById('allCount').textContent = totalCount;
+            if (document.getElementById('completedCount')) document.getElementById('completedCount').textContent = completedCount;
+            if (document.getElementById('watchingCount')) document.getElementById('watchingCount').textContent = watchingCount;
+            if (document.getElementById('pendingCount')) document.getElementById('pendingCount').textContent = pendingCount;
+            if (badge) badge.textContent = `${totalCount} Tasks`;
+
+            let filtered = queue || [];
+            if (currentQueueFilter !== 'all') {
+                filtered = filtered.filter(j => j.status === currentQueueFilter);
+            }
+
+            if (!filtered || filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4" style="color: #94a3b8;">No tasks matching filter "${currentQueueFilter}".</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(j => {
+                let badgeClass = `badge-${j.status}`;
+                let statusText = j.status.toUpperCase();
+                let rowBg = '';
+                if (j.status === 'watching') {
+                    statusText = '<i class="fa-solid fa-eye me-1"></i> WATCHING...';
+                    rowBg = 'style="background-color: rgba(245, 158, 11, 0.08);"';
+                } else if (j.status === 'completed') {
+                    statusText = '<i class="fa-solid fa-check me-1"></i> COMPLETED';
+                    rowBg = 'style="background-color: rgba(16, 185, 129, 0.06);"';
+                }
+
+                const likeBadge = j.like_video 
+                    ? '<span class="badge bg-primary px-2 py-1"><i class="fa-solid fa-thumbs-up me-1"></i> Like</span>' 
+                    : '<span class="badge bg-secondary px-2 py-1" style="opacity: 0.8;"><i class="fa-solid fa-eye me-1"></i> Watch Only</span>';
+
+                html += `
+                <tr ${rowBg}>
+                    <td><code>#${j.id}</code></td>
+                    <td class="fw-bold text-white">${j.channel_name || j.channel_id} <small class="text-secondary" style="color: #94a3b8 !important;">(${j.channel_id})</small></td>
+                    <td><small style="color: #94a3b8;">${j.profile_email || j.profile_id}</small></td>
+                    <td><a href="${j.video_url}" target="_blank" class="text-info text-truncate d-inline-block" style="max-width: 200px;">${j.video_url}</a></td>
+                    <td><span class="badge bg-dark border" style="border-color: #334155 !important;">${j.target_duration}s</span></td>
+                    <td class="fw-bold ${j.actual_duration > 0 ? 'text-success' : 'text-muted'}">${j.actual_duration > 0 ? j.actual_duration + 's' : '-'}</td>
+                    <td>${likeBadge}</td>
+                    <td><span class="badge ${badgeClass} px-2 py-1">${statusText}</span></td>
+                    <td><small style="color: #94a3b8;">${j.created_at ? j.created_at.slice(11, 19) : '-'}</small></td>
+                </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function submitWatchCampaign() {
+            const btn = document.getElementById('submitBtn');
+            const minSec = parseInt(document.getElementById('minSeconds').value) || 20;
+            const maxSec = parseInt(document.getElementById('maxSeconds').value) || 45;
+            const concurrency = parseInt(document.getElementById('concurrencySelect').value) || 10;
+            const rotateCycles = parseInt(document.getElementById('rotateCyclesInput').value) || 1;
+            const rotateIp = document.getElementById('rotateIpCheck').checked;
+            const likeVideo = document.getElementById('likeVideoCheck').checked;
+            const likePct = likeVideo ? (parseInt(document.getElementById('likePctRange').value) || 0) : 0;
+            const repeatRounds = parseInt(document.getElementById('repeatRoundsInput').value) || 1;
+            const hitSize = parseInt(document.getElementById('hitSizeInput').value) || 0;
+            const hitCooldownVal = parseInt(document.getElementById('hitCooldownInput').value) || 0;
+            const hitCooldownUnit = parseInt(document.getElementById('hitCooldownUnit').value) || 60;
+            const hitCooldownSec = hitSize > 0 ? (hitCooldownVal * hitCooldownUnit) : 0;
+
+            const activeLinks = linkAssignments
+                .filter(l => l.url && l.channels.size > 0)
+                .map(l => ({ video_url: l.url, channel_ids: Array.from(l.channels) }));
+
+            if (linkAssignments.length === 0) {
+                showAlert('Please paste at least 1 YouTube Short or video link.', 'danger');
+                return;
+            }
+            if (activeLinks.length === 0) {
+                showAlert('Please assign at least 1 bot to a link.', 'danger');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Queueing Campaign...';
+
+            try {
+                const res = await fetch('/api/queue-watch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        links: activeLinks,
+                        min_seconds: minSec,
+                        max_seconds: maxSec,
+                        concurrency: concurrency,
+                        rotate_ip: rotateIp,
+                        rotate_cycles: rotateCycles,
+                        like_video: likeVideo,
+                        like_percentage: likePct,
+                        repeat_rounds: repeatRounds,
+                        hit_size: hitSize,
+                        hit_cooldown_seconds: hitCooldownSec
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const hitNote = hitSize > 0 ? `, Hit: ${hitSize} views / Wait: ${hitCooldownVal}${hitCooldownUnit === 60 ? 'm' : 's'}` : '';
+                    showAlert(`Campaign launched! Queued ${data.queued_count} tasks across ${data.links_count} link(s) (${data.likes_planned} targeted likes, ${concurrency}x parallel${hitNote}).`, 'success');
+                    fetchDashboard();
+                } else {
+                    showAlert(data.error || 'Failed to queue watch campaign', 'danger');
+                }
+            } catch (err) {
+                showAlert('Network error: ' + err.message, 'danger');
+            } finally {
+                btn.disabled = false;
+                updatePlanSummary();
+            }
+        }
+
+        function showAlert(msg, type) {
+            const alertBox = document.getElementById('statusAlert');
+            alertBox.className = `alert alert-${type} mt-3 p-3 fw-semibold`;
+            alertBox.innerHTML = msg;
+            alertBox.style.display = 'block';
+        }
+
+        fetchDashboard();
+        setInterval(fetchDashboard, 3000);
+    </script>
+</body>
+</html>

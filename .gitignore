@@ -1,0 +1,21 @@
+# Browser profiles & live login sessions (NEVER commit!)
+profiles/
+
+# Local SQLite database & logs
+*.db
+*.db-shm
+*.db-wal
+logs/
+screenshots/
+
+# Local media & binaries
+media/
+platform-tools/
+
+# Python cache & environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
