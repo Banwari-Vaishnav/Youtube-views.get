@@ -195,16 +195,19 @@ def index():
             </tr>
             """
 
-    html = HTML_TEMPLATE.format(
-        total_profiles=len(profiles),
-        ready_profiles=ready_count,
-        total_channels=len(channels),
-        queue_pending=queue_summary["pending"],
-        queue_completed=queue_summary["completed"],
-        queue_failed=queue_summary["failed"],
-        profile_rows=profile_rows,
-        queue_rows=queue_rows
-    )
+    replacements = {
+        "{total_profiles}": str(len(profiles)),
+        "{ready_profiles}": str(ready_count),
+        "{total_channels}": str(len(channels)),
+        "{queue_pending}": str(queue_summary["pending"]),
+        "{queue_completed}": str(queue_summary["completed"]),
+        "{queue_failed}": str(queue_summary["failed"]),
+        "{profile_rows}": profile_rows,
+        "{queue_rows}": queue_rows,
+    }
+    html = HTML_TEMPLATE
+    for key, val in replacements.items():
+        html = html.replace(key, val)
     return HTMLResponse(content=html)
 
 if __name__ == "__main__":

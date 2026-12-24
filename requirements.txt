@@ -1,0 +1,7 @@
+playwright
+fastapi
+uvicorn
+pydantic
+psutil
+beautifulsoup4
+tabulate

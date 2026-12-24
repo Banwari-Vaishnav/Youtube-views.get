@@ -8,11 +8,12 @@ import db
 
 def kill_profile_chromes():
     print("[*] Ensuring no Chrome processes are locking profile folders...")
+    profiles_dir_marker = str((Path(__file__).parent / "profiles").resolve()).lower()
     for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
         try:
             if (proc.info.get('name') or '').lower() == 'chrome.exe':
                 cmd = ' '.join(proc.info.get('cmdline') or []).lower()
-                if 'youtube automate\\profiles' in cmd or 'profiles/profile_' in cmd:
+                if profiles_dir_marker in cmd or 'profiles/profile_' in cmd or 'profiles\\profile_' in cmd:
                     proc.kill()
         except Exception:
             pass

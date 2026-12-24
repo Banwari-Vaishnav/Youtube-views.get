@@ -5,6 +5,7 @@ import time
 import random
 import threading
 import webbrowser
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -19,7 +20,14 @@ import watcher
 from watcher import process_single_watch_job
 import auto_mobile_rotator
 
-app = FastAPI(title="YouTube Short Viewer & Engagement Hub")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    recovered = db.recover_interrupted_watch_jobs()
+    if recovered:
+        print(f"[STARTUP] Recovered {recovered} interrupted 'watching' job(s) back to 'pending'.")
+    yield
+
+app = FastAPI(title="YouTube Short Viewer & Engagement Hub", lifespan=lifespan)
 
 # Global background worker settings & state
 worker_running = False

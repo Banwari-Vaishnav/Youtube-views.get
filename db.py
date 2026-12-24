@@ -1,15 +1,21 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Iterator
 from config import DB_PATH, PROFILES_DIR, TOTAL_PROFILES, CHANNELS_PER_PROFILE
 
-def get_connection() -> sqlite3.Connection:
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(str(DB_PATH), timeout=15.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute("PRAGMA busy_timeout=10000;")
-    return conn
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=10000;")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 def init_db():
     with get_connection() as conn:
@@ -62,7 +68,28 @@ def init_db():
         );
         """)
 
-        # 4. Activity Logs
+        # 4. Upload Queue Table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS upload_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            channel_id TEXT NOT NULL,
+            video_path TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            tags TEXT DEFAULT '',
+            visibility TEXT DEFAULT 'PUBLIC',
+            publish_date TEXT,
+            made_for_kids INTEGER DEFAULT 0,
+            status TEXT DEFAULT 'pending', -- 'pending', 'in_progress', 'completed', 'failed'
+            video_url TEXT,
+            error_message TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            completed_at TIMESTAMP,
+            FOREIGN KEY(channel_id) REFERENCES channels(id) ON DELETE CASCADE
+        );
+        """)
+
+        # 5. Activity Logs
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS activity_logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,6 +102,7 @@ def init_db():
         """)
 
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_watch_queue_status_id ON watch_queue(status, id);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_upload_queue_status_id ON upload_queue(status, id);")
 
         conn.commit()
 
@@ -243,6 +271,118 @@ def clear_completed_watch_jobs() -> int:
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM watch_queue WHERE status IN ('completed', 'cancelled', 'failed')")
+        conn.commit()
+        return cursor.rowcount
+
+def recover_interrupted_watch_jobs() -> int:
+    """Resets watch jobs left in 'watching' from an unexpected exit back to 'pending'."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+        UPDATE watch_queue
+        SET status = 'pending', error_message = NULL
+        WHERE status = 'watching'
+        """)
+        conn.commit()
+        return cursor.rowcount
+
+# --- Network Seeding & Upload Queue CRUD ---
+def seed_default_network():
+    """Seeds default profiles and placeholder brand channels without overwriting existing rows."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        ch_num = 1
+        for p_idx in range(1, TOTAL_PROFILES + 1):
+            profile_id = f"profile_{p_idx}"
+            user_data_dir = str((PROFILES_DIR / profile_id).resolve())
+            cursor.execute("""
+            INSERT OR IGNORE INTO profiles (id, name, user_data_dir, status)
+            VALUES (?, ?, ?, 'needs_login')
+            """, (profile_id, f"Profile {p_idx}", user_data_dir))
+
+            for _ in range(CHANNELS_PER_PROFILE):
+                channel_id = f"ch_{ch_num:03d}"
+                cursor.execute("""
+                INSERT OR IGNORE INTO channels (id, profile_id, name, status)
+                VALUES (?, ?, ?, 'active')
+                """, (channel_id, profile_id, f"Channel #{ch_num}"))
+                ch_num += 1
+        conn.commit()
+
+def add_queue_job(
+    channel_id: str,
+    video_path: str,
+    title: str,
+    description: str = "",
+    tags: str = "",
+    visibility: str = "PUBLIC",
+    publish_date: Optional[str] = None,
+    made_for_kids: bool = False,
+) -> int:
+    """Adds a video upload job to upload_queue and returns its new row ID."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+        INSERT INTO upload_queue (channel_id, video_path, title, description, tags, visibility, publish_date, made_for_kids, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        """, (channel_id, video_path, title, description, tags, visibility.upper(), publish_date, 1 if made_for_kids else 0))
+        conn.commit()
+        return cursor.lastrowid
+
+def get_pending_jobs(limit: int = 1) -> List[Dict[str, Any]]:
+    """Fetches pending upload jobs joined with channel and profile metadata."""
+    with get_connection() as conn:
+        rows = conn.execute("""
+        SELECT q.*, c.profile_id, c.name as channel_name, p.user_data_dir, p.proxy
+        FROM upload_queue q
+        JOIN channels c ON q.channel_id = c.id
+        JOIN profiles p ON c.profile_id = p.id
+        WHERE q.status = 'pending' AND p.status != 'paused'
+        ORDER BY q.id ASC
+        LIMIT ?
+        """, (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+def get_queue_summary() -> Dict[str, int]:
+    """Returns counts of upload_queue jobs grouped by status."""
+    with get_connection() as conn:
+        rows = conn.execute("""
+        SELECT status, COUNT(*) as count FROM upload_queue GROUP BY status
+        """).fetchall()
+        summary = {"pending": 0, "in_progress": 0, "completed": 0, "failed": 0}
+        for r in rows:
+            if r["status"] in summary:
+                summary[r["status"]] = r["count"]
+        return summary
+
+def update_job_status(
+    job_id: int,
+    status: str,
+    video_url: Optional[str] = None,
+    error_message: Optional[str] = None,
+):
+    """Updates an upload_queue job's status and optional result/error metadata."""
+    with get_connection() as conn:
+        completed_at = datetime.now().isoformat() if status in ("completed", "failed") else None
+        conn.execute("""
+        UPDATE upload_queue
+        SET status = ?,
+            video_url = COALESCE(?, video_url),
+            error_message = ?,
+            completed_at = COALESCE(?, completed_at)
+        WHERE id = ?
+        """, (status, video_url, error_message, completed_at, job_id))
+        conn.commit()
+
+def recover_interrupted_upload_jobs() -> int:
+    """Resets upload jobs left in 'in_progress' from an unexpected exit back to 'pending'."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+        UPDATE upload_queue
+        SET status = 'pending', error_message = NULL
+        WHERE status = 'in_progress'
+        """)
         conn.commit()
         return cursor.rowcount
 

@@ -181,6 +181,7 @@ def watch_youtube_short(page: Page, video_url: str, duration_sec: int, like_vide
 
 # Cache to avoid repeatedly loading /channel_switcher on every single job
 _profile_active_channel: Dict[str, str] = {}
+_profile_channel_lock = threading.Lock()
 
 def process_single_watch_job(job: Dict[str, Any], headless: bool = True) -> bool:
     if is_stop_requested():
@@ -214,10 +215,13 @@ def process_single_watch_job(job: Dict[str, Any], headless: bool = True) -> bool
             return False
 
         # Only switch channel if this dedicated profile is not already confirmed on the target channel
-        if _profile_active_channel.get(profile_id) != channel_name:
+        with _profile_channel_lock:
+            cached_channel = _profile_active_channel.get(profile_id)
+        if cached_channel != channel_name:
             try:
                 switch_to_brand_channel(session.page, target_channel_name=channel_name, open_studio=False)
-                _profile_active_channel[profile_id] = channel_name
+                with _profile_channel_lock:
+                    _profile_active_channel[profile_id] = channel_name
             except Exception as e:
                 print(f"[!] Channel switch warning for '{channel_name}': {e}. Proceeding directly to Short...")
 
