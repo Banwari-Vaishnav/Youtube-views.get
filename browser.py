@@ -4,11 +4,34 @@ import time
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from playwright.sync_api import sync_playwright, BrowserContext, Page
 from config import DEFAULT_USER_AGENT, PROFILES_DIR
 import db
 import fingerprint
+
+def _normalize_dir_path(path_value: str) -> str:
+    """Normalizes a filesystem path for exact case-insensitive comparison on Windows."""
+    return os.path.normcase(os.path.normpath(os.path.abspath(path_value.strip().strip('"'))))
+
+def _cmdline_matches_user_data_dir(cmdline: Optional[List[str]], target_dir: str) -> bool:
+    """Returns True only when Chrome's --user-data-dir flag exactly matches target_dir."""
+    if not cmdline:
+        return False
+    expected = _normalize_dir_path(target_dir)
+    for idx, arg in enumerate(cmdline):
+        if not isinstance(arg, str):
+            continue
+        low = arg.lower()
+        if low.startswith("--user-data-dir="):
+            raw_dir = arg.split("=", 1)[1]
+            if raw_dir and _normalize_dir_path(raw_dir) == expected:
+                return True
+        elif low == "--user-data-dir" and idx + 1 < len(cmdline):
+            raw_dir = cmdline[idx + 1]
+            if isinstance(raw_dir, str) and raw_dir and _normalize_dir_path(raw_dir) == expected:
+                return True
+    return False
 
 # Detect standard Chrome installation on Windows
 CHROME_PATHS = [
@@ -155,15 +178,20 @@ class BrowserSession:
         # Lower CPU priority to ensure the user's OS and desktop remain 100% fluid
         try:
             import psutil
-            marker_dir = str(self.user_data_dir).lower()
+            target_dir = str(self.user_data_dir.resolve())
             for proc in psutil.process_iter(['name', 'cmdline']):
                 if (proc.info.get('name') or '').lower() == 'chrome.exe':
-                    cmd = ' '.join(proc.info.get('cmdline') or []).lower()
-                    if marker_dir in cmd:
+                    if _cmdline_matches_user_data_dir(proc.info.get('cmdline'), target_dir):
+                        targets = [proc]
                         try:
-                            proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                            targets.extend(proc.children(recursive=True))
                         except Exception:
                             pass
+                        for target in targets:
+                            try:
+                                target.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                            except Exception:
+                                pass
         except Exception:
             pass
             
@@ -195,15 +223,23 @@ class BrowserSession:
             return
         try:
             import psutil
-            marker_id = str(self.profile_id).lower()
-            marker_dir = str(self.user_data_dir).lower()
+            target_dir = str(self.user_data_dir.resolve())
             killed = False
             for proc in psutil.process_iter(["pid", "name", "cmdline"]):
                 try:
                     if (proc.info.get("name") or "").lower() != "chrome.exe":
                         continue
-                    cmd = " ".join(proc.info.get("cmdline") or []).lower()
-                    if marker_id in cmd or marker_dir in cmd:
+                    if _cmdline_matches_user_data_dir(proc.info.get("cmdline"), target_dir):
+                        children = []
+                        try:
+                            children = proc.children(recursive=True)
+                        except Exception:
+                            pass
+                        for child in children:
+                            try:
+                                child.kill()
+                            except Exception:
+                                pass
                         proc.kill()
                         killed = True
                 except Exception:

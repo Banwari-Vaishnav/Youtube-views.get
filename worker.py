@@ -87,6 +87,9 @@ def run_worker_loop(concurrency: int = DEFAULT_CONCURRENCY, continuous: bool = F
     or 2-by-2 (concurrency=2).
     """
     concurrency = min(concurrency, MAX_CONCURRENCY)
+    recovered = db.recover_interrupted_upload_jobs()
+    if recovered:
+        print(f"[*] Recovered {recovered} interrupted upload job(s) back to 'pending'.")
     print(f"\n[*] Starting YouTube Automation Worker (Concurrency: {concurrency}, Headless: {headless})")
     print(f"[*] Delay between consecutive uploads: {MIN_DELAY_BETWEEN_UPLOADS}-{MAX_DELAY_BETWEEN_UPLOADS}s")
     

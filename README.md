@@ -31,7 +31,7 @@ A stealth-enabled Playwright automation framework for managing YouTube brand cha
 Open PowerShell inside the project folder and run:
 
 ```powershell
-pip install playwright fastapi uvicorn pydantic psutil beautifulsoup4
+pip install -r requirements.txt
 playwright install chromium
 ```
 
